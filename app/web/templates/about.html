@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% set page_title = "About This System" %}
+{% set page_subtitle = "Architecture, security posture, and operating guidance." %}
+{% block content %}
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-header"><h3>System Overview</h3></div>
+    <p>This platform provides real-time face detection, recognition, and automated attendance logging. It is designed for local/on-premise operation with privacy-preserving storage of biometric templates.</p>
+    <ul class="checklist">
+      <li><strong>Detection:</strong> YuNet (OpenCV FaceDetectorYN) for fast multi-face detection.</li>
+      <li><strong>Recognition:</strong> SFace (OpenCV FaceRecognizerSF) 128-d embeddings with cosine similarity.</li>
+      <li><strong>Liveness:</strong> Motion + texture heuristics to reduce static photo spoofing.</li>
+      <li><strong>Storage:</strong> SQLite for users/attendance/logs; embeddings encrypted at rest (Fernet).</li>
+      <li><strong>Interface:</strong> Flask web dashboard with live MJPEG stream and admin controls.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <div class="card-header"><h3>Security Controls</h3></div>
+    <ul class="checklist">
+      <li>PBKDF2-SHA256 password hashing for admin accounts.</li>
+      <li>Encrypted biometric templates (AES-128-CBC + HMAC via Fernet) with per-install key.</li>
+      <li>Role-based access control for enrollment, exports, and logs.</li>
+      <li>Authentication and recognition audit logs.</li>
+      <li>Duplicate attendance prevention window.</li>
+      <li>Local processing by default (no cloud upload required).</li>
+    </ul>
+    <div class="notice mt-12">
+      <strong>Production hardening:</strong> change default credentials, set a strong <code>app.secret_key</code>, run behind HTTPS, restrict file permissions on <code>data/</code>, and use a dedicated PAD model for high-assurance liveness.
+    </div>
+  </div>
+</div>
+
+<div class="card mt-20">
+  <div class="card-header"><h3>Real-Time Pipeline</h3></div>
+  <ol class="pipeline">
+    <li>Camera capture (OpenCV VideoCapture)</li>
+    <li>Frame preprocessing &amp; size normalization</li>
+    <li>YuNet face detection + 5-point landmarks</li>
+    <li>Face alignment and SFace embedding extraction</li>
+    <li>Cosine similarity matching against encrypted templates</li>
+    <li>Liveness check (motion/texture) and confidence evaluation</li>
+    <li>Attendance decision + duplicate prevention</li>
+    <li>Database/log update and live metrics</li>
+  </ol>
+</div>
+{% endblock %}

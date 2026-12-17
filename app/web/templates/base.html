@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title or app_name }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">FR</div>
+        <div class="brand-text">
+          <div class="brand-title">FaceAttend</div>
+          <div class="brand-sub">AI Attendance System</div>
+        </div>
+      </div>
+      {% if current_user %}
+      <nav class="nav">
+        <a class="nav-link {% if request.path == '/dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}">Dashboard</a>
+        <a class="nav-link {% if request.path == '/live' %}active{% endif %}" href="{{ url_for('live') }}">Live Recognition</a>
+        <a class="nav-link {% if request.path == '/attendance' %}active{% endif %}" href="{{ url_for('attendance') }}">Attendance</a>
+        <a class="nav-link {% if request.path == '/performance' %}active{% endif %}" href="{{ url_for('performance') }}">Performance</a>
+        {% if current_user.role == 'admin' %}
+        <div class="nav-section">Administration</div>
+        <a class="nav-link {% if request.path == '/enroll' %}active{% endif %}" href="{{ url_for('enroll') }}">Enroll User</a>
+        <a class="nav-link {% if request.path == '/users' %}active{% endif %}" href="{{ url_for('users') }}">Users</a>
+        <a class="nav-link {% if request.path == '/reports' %}active{% endif %}" href="{{ url_for('reports') }}">Reports</a>
+        <a class="nav-link {% if request.path == '/logs' %}active{% endif %}" href="{{ url_for('logs') }}">Logs</a>
+        {% endif %}
+        <a class="nav-link {% if request.path == '/about' %}active{% endif %}" href="{{ url_for('about') }}">About</a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="user-pill">
+          <div class="user-name">{{ current_user.name }}</div>
+          <div class="user-role">{{ current_user.role }}</div>
+        </div>
+        <a class="btn btn-muted btn-block" href="{{ url_for('logout') }}">Logout</a>
+      </div>
+      {% endif %}
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h1 class="page-title">{{ page_title or title or 'Dashboard' }}</h1>
+          <p class="page-subtitle">{{ page_subtitle or 'Secure, real-time face recognition and attendance management.' }}</p>
+        </div>
+        <div class="topbar-right">
+          <span class="status-dot"></span>
+          <span class="status-text">System online</span>
+        </div>
+      </header>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      <div class="flash-wrap">
+        {% for category, message in messages %}
+        <div class="flash flash-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% endwith %}
+
+      <section class="content">
+        {% block content %}{% endblock %}
+      </section>
+
+      <footer class="footer">
+        <span>&copy; {{ now_year }} FaceAttend. AI-powered biometric attendance.</span>
+        <span class="muted">Local processing • Encrypted templates • Real-time monitoring</span>
+      </footer>
+    </main>
+  </div>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

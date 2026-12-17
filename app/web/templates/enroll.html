@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% set page_title = "Enroll User" %}
+{% set page_subtitle = "Register a new identity by capturing face samples and generating an encrypted embedding." %}
+{% block content %}
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-header"><h3>User Information</h3></div>
+    <form method="post" enctype="multipart/form-data" class="form" id="enroll-form">
+      <div class="form-row">
+        <div>
+          <label class="label">User ID / Code *</label>
+          <input class="input" name="user_code" required placeholder="e.g. EMP001">
+        </div>
+        <div>
+          <label class="label">Full Name *</label>
+          <input class="input" name="name" required placeholder="e.g. Jane Doe">
+        </div>
+      </div>
+      <div class="form-row">
+        <div>
+          <label class="label">Role</label>
+          <select class="input" name="role">
+            <option value="user">User</option>
+            <option value="staff">Staff</option>
+            <option value="student">Student</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+        <div>
+          <label class="label">Department</label>
+          <input class="input" name="department" placeholder="e.g. Engineering">
+        </div>
+      </div>
+      <label class="label">Email (optional)</label>
+      <input class="input" name="email" type="email" placeholder="name@example.com">
+
+      <hr class="sep">
+      <h4>Face Samples</h4>
+      <p class="muted small">Provide one or more clear face images. You can upload files and/or capture from the webcam. More samples (3-5) improve recognition stability.</p>
+
+      <label class="label">Upload images</label>
+      <input class="input" type="file" name="images" accept="image/*" multiple>
+
+      <div id="captured-container"></div>
+      <div class="capture-actions">
+        <button type="button" class="btn btn-muted" onclick="captureFromWebcam()">Capture from webcam</button>
+        <span class="muted small" id="capture-count">0 captured</span>
+      </div>
+
+      <div class="mt-16">
+        <button class="btn btn-primary" type="submit">Enroll User</button>
+        <a class="btn btn-muted" href="{{ url_for('users') }}">Cancel</a>
+      </div>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h3>Webcam Capture</h3></div>
+    <p class="muted small">Use your browser camera to capture samples. Allow camera permission when prompted.</p>
+    <div class="video-wrap">
+      <video id="webcam" autoplay playsinline class="video-feed"></video>
+    </div>
+    <canvas id="capture-canvas" width="640" height="480" style="display:none;"></canvas>
+    <div class="video-actions">
+      <button type="button" class="btn btn-primary" onclick="startWebcam()">Start Webcam</button>
+      <button type="button" class="btn btn-muted" onclick="stopWebcam()">Stop Webcam</button>
+    </div>
+    <div id="captures-preview" class="captures-preview"></div>
+    <div class="notice mt-12">
+      <strong>Tips for good enrollment:</strong>
+      <ul>
+        <li>Face the camera with even lighting.</li>
+        <li>Remove heavy occlusions (mask/sunglasses) if possible.</li>
+        <li>Capture a few angles/expressions for robustness.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+let stream = null;
+let captured = [];
+async function startWebcam(){
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({video: {width: 640, height: 480}, audio:false});
+    document.getElementById('webcam').srcObject = stream;
+  } catch(e) {
+    alert('Could not access webcam: ' + e.message);
+  }
+}
+function stopWebcam(){
+  if(stream){ stream.getTracks().forEach(t=>t.stop()); stream = null; }
+  document.getElementById('webcam').srcObject = null;
+}
+function captureFromWebcam(){
+  const video = document.getElementById('webcam');
+  if(!stream || video.readyState < 2){ alert('Start the webcam first.'); return; }
+  const canvas = document.getElementById('capture-canvas');
+  canvas.width = video.videoWidth || 640;
+  canvas.height = video.videoHeight || 480;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+  captured.push(dataUrl);
+  // add hidden input
+  const container = document.getElementById('captured-container');
+  const input = document.createElement('input');
+  input.type = 'hidden';
+  input.name = 'captured_images';
+  input.value = dataUrl;
+  container.appendChild(input);
+  // preview
+  const prev = document.getElementById('captures-preview');
+  const img = document.createElement('img');
+  img.src = dataUrl;
+  img.className = 'capture-thumb';
+  prev.appendChild(img);
+  document.getElementById('capture-count').textContent = captured.length + ' captured';
+}
+</script>
+{% endblock %}

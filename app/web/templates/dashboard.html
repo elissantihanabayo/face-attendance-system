@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% set page_title = "Dashboard" %}
+{% set page_subtitle = "Overview of recognition activity, attendance, and system health." %}
+{% block content %}
+<div class="grid grid-4">
+  <div class="card stat-card">
+    <div class="stat-label">Registered Users</div>
+    <div class="stat-value">{{ stats.registered_users }}</div>
+    <div class="stat-meta">Enrolled identities</div>
+  </div>
+  <div class="card stat-card">
+    <div class="stat-label">Present Today</div>
+    <div class="stat-value">{{ stats.present_today }}</div>
+    <div class="stat-meta">Unique recognized users</div>
+  </div>
+  <div class="card stat-card">
+    <div class="stat-label">Attendance Records Today</div>
+    <div class="stat-value">{{ stats.today_records }}</div>
+    <div class="stat-meta">Total events today</div>
+  </div>
+  <div class="card stat-card">
+    <div class="stat-label">Unknown Today</div>
+    <div class="stat-value">{{ stats.unknown_today }}</div>
+    <div class="stat-meta">Unrecognized face events</div>
+  </div>
+</div>
+
+<div class="grid grid-2 mt-20">
+  <div class="card">
+    <div class="card-header">
+      <h3>Live Performance</h3>
+      <span class="pill">Real-time</span>
+    </div>
+    <div class="metrics-grid">
+      <div class="metric"><span class="metric-k">FPS</span><span class="metric-v" id="m-fps">{{ metrics.fps }}</span></div>
+      <div class="metric"><span class="metric-k">Avg Latency</span><span class="metric-v" id="m-lat">{{ metrics.avg_latency_ms }} ms</span></div>
+      <div class="metric"><span class="metric-k">Frames Processed</span><span class="metric-v" id="m-frames">{{ metrics.frames_processed }}</span></div>
+      <div class="metric"><span class="metric-k">Faces Detected</span><span class="metric-v" id="m-faces">{{ metrics.faces_detected }}</span></div>
+      <div class="metric"><span class="metric-k">Recognized</span><span class="metric-v" id="m-rec">{{ metrics.recognized_count }}</span></div>
+      <div class="metric"><span class="metric-k">Unknown</span><span class="metric-v" id="m-unk">{{ metrics.unknown_count }}</span></div>
+    </div>
+    <div class="mt-16">
+      <a class="btn btn-primary" href="{{ url_for('live') }}">Open Live Recognition</a>
+      <a class="btn btn-muted" href="{{ url_for('performance') }}">View details</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3>System Status</h3>
+      <span class="pill pill-green">{{ 'Running' if status.running else 'Idle' }}</span>
+    </div>
+    <table class="table compact">
+      <tr><td>Camera source</td><td class="mono">{{ status.camera.source }}</td></tr>
+      <tr><td>Resolution</td><td class="mono">{{ status.camera.width }} x {{ status.camera.height }}</td></tr>
+      <tr><td>Recognition metric</td><td class="mono">{{ status.recognition.metric }} (threshold {{ status.recognition.cosine_threshold if status.recognition.metric == 'cosine' else status.recognition.l2_threshold }})</td></tr>
+      <tr><td>Liveness</td><td class="mono">{{ 'enabled' if status.liveness.enabled else 'disabled' }}</td></tr>
+      <tr><td>Loaded templates</td><td class="mono">{{ status.templates }}</td></tr>
+      <tr><td>Recognition latency (last)</td><td class="mono" id="m-last">{{ metrics.last_latency_ms }} ms</td></tr>
+    </table>
+  </div>
+</div>
+
+<div class="card mt-20">
+  <div class="card-header">
+    <h3>Recent Attendance</h3>
+    <a class="btn btn-muted btn-sm" href="{{ url_for('attendance') }}">View all</a>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Time (UTC)</th><th>User ID</th><th>Name</th><th>Status</th><th>Confidence</th><th>Liveness</th><th>Note</th></tr>
+      </thead>
+      <tbody>
+        {% for r in recent %}
+        <tr>
+          <td class="mono">{{ r.timestamp }}</td>
+          <td>{{ r.user_code }}</td>
+          <td>{{ r.name }}</td>
+          <td><span class="badge badge-{{ 'green' if r.status == 'present' else 'red' }}">{{ r.status }}</span></td>
+          <td>{{ '%.3f'|format(r.confidence) if r.confidence is not none else '-' }}</td>
+          <td>{{ 'pass' if r.liveness_passed else 'fail' }}</td>
+          <td>{{ r.note }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="muted">No attendance records yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function refreshMetrics(){
+  try {
+    const r = await fetch('/api/metrics');
+    const m = await r.json();
+    const set = (id, v) => { const el = document.getElementById(id); if(el) el.textContent = v; };
+    set('m-fps', m.fps);
+    set('m-lat', m.avg_latency_ms + ' ms');
+    set('m-frames', m.frames_processed);
+    set('m-faces', m.faces_detected);
+    set('m-rec', m.recognized_count);
+    set('m-unk', m.unknown_count);
+    set('m-last', m.last_latency_ms + ' ms');
+  } catch(e) {}
+}
+setInterval(refreshMetrics, 2000);
+</script>
+{% endblock %}

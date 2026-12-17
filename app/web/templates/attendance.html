@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% set page_title = "Attendance Records" %}
+{% set page_subtitle = "Search and review attendance events captured by the recognition system." %}
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <h3>Attendance History</h3>
+  </div>
+  <form method="get" class="filters">
+    <input class="input" type="text" name="q" value="{{ q }}" placeholder="Search by user code or name">
+    <input class="input" type="date" name="from" value="{{ date_from }}">
+    <input class="input" type="date" name="to" value="{{ date_to }}">
+    <button class="btn btn-primary" type="submit">Filter</button>
+    <a class="btn btn-muted" href="{{ url_for('attendance') }}">Clear</a>
+  </form>
+  <div class="table-wrap mt-12">
+    <table class="table">
+      <thead>
+        <tr><th>Time (UTC)</th><th>User Code</th><th>Name</th><th>Status</th><th>Confidence</th><th>Liveness</th><th>Snapshot</th><th>Note</th></tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td class="mono">{{ r.timestamp }}</td>
+          <td>{{ r.user_code }}</td>
+          <td>{{ r.name }}</td>
+          <td><span class="badge badge-{{ 'green' if r.status == 'present' else ('amber' if r.status == 'duplicate' else 'red') }}">{{ r.status }}</span></td>
+          <td>{{ '%.3f'|format(r.confidence) if r.confidence is not none else '-' }}</td>
+          <td>{{ 'pass' if r.liveness_passed else 'fail' }}</td>
+          <td class="mono small">{{ r.snapshot_path or '-' }}</td>
+          <td>{{ r.note or '' }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="muted">No records found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% set page_title = "Reports & Export" %}
+{% set page_subtitle = "Generate attendance reports and export records for auditing." %}
+{% block content %}
+<div class="grid grid-4">
+  <div class="card stat-card"><div class="stat-label">Registered Users</div><div class="stat-value">{{ stats.registered_users }}</div></div>
+  <div class="card stat-card"><div class="stat-label">Total Records</div><div class="stat-value">{{ stats.total_records }}</div></div>
+  <div class="card stat-card"><div class="stat-label">Present Today</div><div class="stat-value">{{ stats.present_today }}</div></div>
+  <div class="card stat-card"><div class="stat-label">Unknown Today</div><div class="stat-value">{{ stats.unknown_today }}</div></div>
+</div>
+
+<div class="card mt-20">
+  <div class="card-header"><h3>Export Attendance (CSV)</h3></div>
+  <p class="muted">Download attendance records as a CSV file. Optionally filter by date range.</p>
+  <form method="get" action="{{ url_for('export_report') }}" class="filters">
+    <label class="label-inline">From</label>
+    <input class="input" type="date" name="from">
+    <label class="label-inline">To</label>
+    <input class="input" type="date" name="to">
+    <button class="btn btn-primary" type="submit">Download CSV</button>
+  </form>
+</div>
+
+<div class="card mt-20">
+  <div class="card-header"><h3>Operational Notes</h3></div>
+  <ul class="checklist muted">
+    <li>Attendance is recorded automatically when a registered face is recognized and liveness passes.</li>
+    <li>Duplicate check-ins are prevented within the configured time window.</li>
+    <li>Unknown faces are logged as security events (rate-limited) with snapshots.</li>
+    <li>For compliance, restrict access to exports and protect the <code>data/</code> directory.</li>
+  </ul>
+</div>
+{% endblock %}

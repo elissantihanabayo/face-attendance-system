@@ -1,0 +1,45 @@
+app:
+  name: "High-Performance Face Recognition and Attendance Management System"
+  host: "127.0.0.1"
+  port: 5000
+  debug: false
+  secret_key: "change-this-secret-key-on-first-run"
+  admin_username: "admin"
+  admin_password: "admin123"  # change after first login
+
+paths:
+  database: "data/attendance.db"
+  enrollments_dir: "data/enrollments"
+  snapshots_dir: "data/snapshots"
+  exports_dir: "data/exports"
+  logs_dir: "logs"
+  detection_model: "models/face_detection_yunet_2023mar.onnx"
+  recognition_model: "models/face_recognition_sface_2021dec.onnx"
+
+recognition:
+  cosine_threshold: 0.363
+  l2_threshold: 1.128
+  metric: "cosine"  # cosine or l2
+  duplicate_window_seconds: 300
+  min_face_size: 60
+  detection_score_threshold: 0.75
+  nms_threshold: 0.3
+  top_k: 5000
+
+liveness:
+  enabled: true
+  motion_threshold: 1.8
+  texture_threshold: 25.0
+  blink_or_motion_frames: 5
+  min_history: 8
+
+camera:
+  source: 0
+  width: 640
+  height: 480
+  target_fps: 30
+  process_every_n_frames: 1
+
+performance:
+  log_metrics: true
+  metrics_window: 60

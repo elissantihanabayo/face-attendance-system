@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% set page_title = "Performance & Analytics" %}
+{% set page_subtitle = "Monitor recognition throughput, latency, and system behavior." %}
+{% block content %}
+<div class="grid grid-4">
+  <div class="card stat-card"><div class="stat-label">FPS</div><div class="stat-value" id="p-fps">{{ metrics.fps }}</div><div class="stat-meta">Frames per second</div></div>
+  <div class="card stat-card"><div class="stat-label">Avg Latency</div><div class="stat-value" id="p-lat">{{ metrics.avg_latency_ms }}</div><div class="stat-meta">Milliseconds / frame</div></div>
+  <div class="card stat-card"><div class="stat-label">Recognition Rate</div><div class="stat-value" id="p-rate">{{ metrics.recognition_rate_percent }}%</div><div class="stat-meta">Recognized / attempts</div></div>
+  <div class="card stat-card"><div class="stat-label">Uptime</div><div class="stat-value" id="p-up">{{ metrics.uptime_seconds }}</div><div class="stat-meta">Seconds</div></div>
+</div>
+
+<div class="grid grid-2 mt-20">
+  <div class="card">
+    <div class="card-header"><h3>Counters</h3><span class="pill">Live</span></div>
+    <table class="table compact">
+      <tr><td>Frames processed</td><td class="mono" id="p-frames">{{ metrics.frames_processed }}</td></tr>
+      <tr><td>Faces detected</td><td class="mono" id="p-faces">{{ metrics.faces_detected }}</td></tr>
+      <tr><td>Recognition attempts</td><td class="mono" id="p-attempts">{{ metrics.recognitions_attempted }}</td></tr>
+      <tr><td>Recognized</td><td class="mono" id="p-rec">{{ metrics.recognized_count }}</td></tr>
+      <tr><td>Unknown</td><td class="mono" id="p-unk">{{ metrics.unknown_count }}</td></tr>
+      <tr><td>Liveness failures</td><td class="mono" id="p-live">{{ metrics.liveness_failures }}</td></tr>
+      <tr><td>Attendance records created</td><td class="mono" id="p-att">{{ metrics.attendance_records }}</td></tr>
+      <tr><td>Duplicates prevented</td><td class="mono" id="p-dup">{{ metrics.duplicate_prevented }}</td></tr>
+      <tr><td>Errors</td><td class="mono" id="p-err">{{ metrics.errors }}</td></tr>
+      <tr><td>Last frame latency</td><td class="mono" id="p-last">{{ metrics.last_latency_ms }} ms</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <div class="card-header"><h3>Configuration</h3></div>
+    <table class="table compact">
+      <tr><td>Detection model</td><td class="mono">YuNet (2023mar)</td></tr>
+      <tr><td>Recognition model</td><td class="mono">SFace (2021dec)</td></tr>
+      <tr><td>Metric</td><td class="mono">{{ status.recognition.metric }}</td></tr>
+      <tr><td>Cosine threshold</td><td class="mono">{{ status.recognition.cosine_threshold }}</td></tr>
+      <tr><td>L2 threshold</td><td class="mono">{{ status.recognition.l2_threshold }}</td></tr>
+      <tr><td>Detection score threshold</td><td class="mono">{{ status.recognition.detection_score_threshold }}</td></tr>
+      <tr><td>Min face size</td><td class="mono">{{ status.recognition.min_face_size }} px</td></tr>
+      <tr><td>Liveness enabled</td><td class="mono">{{ status.liveness.enabled }}</td></tr>
+      <tr><td>Duplicate window</td><td class="mono">{{ status.recognition.duplicate_window_seconds }} s</td></tr>
+    </table>
+    <div class="notice mt-12">
+      <strong>Target (per spec):</strong> &ge;95% accuracy on test dataset, 20–30 FPS (hardware dependent), &lt;500ms recognition latency. Validate using <code>scripts/evaluate.py</code>.
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function refresh(){
+  try{
+    const r = await fetch('/api/metrics');
+    const m = await r.json();
+    const s = (id,v)=>{const el=document.getElementById(id); if(el) el.textContent=v;};
+    s('p-fps', m.fps); s('p-lat', m.avg_latency_ms); s('p-rate', m.recognition_rate_percent + '%');
+    s('p-up', m.uptime_seconds); s('p-frames', m.frames_processed); s('p-faces', m.faces_detected);
+    s('p-attempts', m.recognitions_attempted); s('p-rec', m.recognized_count); s('p-unk', m.unknown_count);
+    s('p-live', m.liveness_failures); s('p-att', m.attendance_records); s('p-dup', m.duplicate_prevented);
+    s('p-err', m.errors); s('p-last', m.last_latency_ms + ' ms');
+  }catch(e){}
+}
+setInterval(refresh, 2000);
+</script>
+{% endblock %}

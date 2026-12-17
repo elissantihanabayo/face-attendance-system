@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Login - FaceAttend</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="login-body">
+  <div class="login-wrap">
+    <div class="login-card">
+      <div class="brand brand-login">
+        <div class="brand-mark">FR</div>
+        <div class="brand-text">
+          <div class="brand-title">FaceAttend</div>
+          <div class="brand-sub">High-Performance Face Recognition & Attendance</div>
+        </div>
+      </div>
+      <h2 class="login-title">Administrator Sign In</h2>
+      <p class="login-sub">Secure access to enrollment, monitoring, and attendance management.</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      <div class="flash-wrap">
+        {% for category, message in messages %}
+        <div class="flash flash-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% endwith %}
+
+      <form method="post" class="form">
+        <label class="label">Username</label>
+        <input class="input" type="text" name="username" placeholder="Enter username" required autofocus>
+        <label class="label">Password</label>
+        <input class="input" type="password" name="password" placeholder="Enter password" required>
+        <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+      </form>
+      <div class="login-note">
+        <strong>Default:</strong> admin / admin123 (change in <code>config.yaml</code> after first login).
+      </div>
+    </div>
+    <div class="login-side">
+      <div class="login-side-inner">
+        <p class="eyebrow">AI • Computer Vision • Security</p>
+        <h1>Real-time biometric attendance, built for trust.</h1>
+        <ul class="checklist">
+          <li>YuNet face detection + SFace recognition embeddings</li>
+          <li>Liveness checks to reduce photo/replay spoofing</li>
+          <li>Encrypted biometric templates at rest</li>
+          <li>Live performance metrics and audit logs</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

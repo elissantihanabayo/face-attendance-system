@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% set page_title = "Live Recognition" %}
+{% set page_subtitle = "Real-time face detection, liveness checking, and automatic attendance marking." %}
+{% block content %}
+<div class="grid grid-live">
+  <div class="card">
+    <div class="card-header">
+      <h3>Camera Feed</h3>
+      <div class="inline-actions">
+        <span class="pill pill-green" id="live-status">{{ 'Running' if status.running else 'Idle' }}</span>
+      </div>
+    </div>
+    <div class="video-wrap">
+      <img id="video-feed" src="{{ url_for('video_feed') }}" alt="Live camera feed" class="video-feed">
+    </div>
+    <div class="video-actions">
+      {% if current_user.role == 'admin' %}
+      <button class="btn btn-primary" onclick="startCamera()">Start Camera</button>
+      <button class="btn btn-muted" onclick="stopCamera()">Stop Camera</button>
+      {% endif %}
+      <button class="btn btn-muted" onclick="refreshFeed()">Refresh Feed</button>
+      <span class="muted small">If no camera is available, use the image test panel on the right.</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3>Recognition Results</h3>
+      <span class="pill">Live</span>
+    </div>
+    <div id="results-panel" class="results-panel">
+      <p class="muted">Waiting for detections...</p>
+    </div>
+
+    <hr class="sep">
+    <h4>Test with an Image</h4>
+    <p class="muted small">Upload a photo to run detection + recognition (optionally record attendance).</p>
+    <form id="test-form" class="form" enctype="multipart/form-data">
+      <input class="input" type="file" name="image" id="test-image" accept="image/*" required>
+      <label class="check"><input type="checkbox" name="record" value="1" id="test-record"> Record attendance if recognized</label>
+      <button class="btn btn-primary" type="submit">Recognize Image</button>
+    </form>
+    <div id="test-result" class="mt-12"></div>
+    <img id="test-annotated" class="test-annotated" style="display:none;" alt="Annotated result">
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function refreshResults(){
+  try {
+    const r = await fetch('/api/live_status');
+    const data = await r.json();
+    const panel = document.getElementById('results-panel');
+    const status = document.getElementById('live-status');
+    status.textContent = data.status.running ? 'Running' : 'Idle';
+    status.className = 'pill ' + (data.status.running ? 'pill-green' : '');
+    const results = data.results || [];
+    if(results.length === 0){
+      panel.innerHTML = '<p class="muted">No faces detected in the current frame.</p>';
+      return;
+    }
+    panel.innerHTML = results.map(r => {
+      const badge = r.recognized ? 'green' : (r.liveness && !r.liveness.passed ? 'amber' : 'red');
+      const score = (r.score === null || r.score === undefined) ? '-' : Number(r.score).toFixed(3);
+      const live = r.liveness ? (r.liveness.passed ? 'pass' : r.liveness.reason) : '-';
+      return `<div class="result-item">
+        <div class="result-main">
+          <span class="badge badge-${badge}">${r.recognized ? 'Recognized' : 'Unknown'}</span>
+          <strong>${escapeHtml(r.name || 'Unknown')}</strong>
+          <span class="muted mono">${escapeHtml(r.user_code || '')}</span>
+        </div>
+        <div class="result-meta">score: <span class="mono">${score}</span> &nbsp;|&nbsp; liveness: <span class="mono">${escapeHtml(String(live))}</span> &nbsp;|&nbsp; ${escapeHtml(r.reason || '')}</div>
+      </div>`;
+    }).join('');
+  } catch(e) {}
+}
+function escapeHtml(s){ return (s||'').replace(/[&<>"']/g, c=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+async function startCamera(){ await fetch('/api/camera/start', {method:'POST'}); refreshFeed(); }
+async function stopCamera(){ await fetch('/api/camera/stop', {method:'POST'}); }
+function refreshFeed(){ const img = document.getElementById('video-feed'); img.src = '{{ url_for('video_feed') }}?t=' + Date.now(); }
+setInterval(refreshResults, 1500);
+
+document.getElementById('test-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fd = new FormData();
+  const file = document.getElementById('test-image').files[0];
+  if(!file) return;
+  fd.append('image', file);
+  fd.append('record', document.getElementById('test-record').checked ? '1' : '0');
+  const res = await fetch('/api/recognize_image', {method:'POST', body: fd});
+  const data = await res.json();
+  const out = document.getElementById('test-result');
+  if(!data.ok){ out.innerHTML = '<div class="flash flash-error">'+escapeHtml(data.error||'Error')+'</div>'; return; }
+  const r = data.results || [];
+  out.innerHTML = r.length ? ('<div class="muted small">Detected '+r.length+' face(s).</div>' + r.map(x=>`<div class="result-item"><strong>${escapeHtml(x.name)}</strong> <span class="mono">${x.score!==null&&x.score!==undefined?Number(x.score).toFixed(3):'-'}</span> <span class="muted">${escapeHtml(x.reason||'')}</span></div>`).join('')) : '<div class="muted">No faces detected.</div>';
+  const img = document.getElementById('test-annotated');
+  if(data.annotated_jpeg_base64){ img.src = 'data:image/jpeg;base64,' + data.annotated_jpeg_base64; img.style.display='block'; }
+});
+</script>
+{% endblock %}

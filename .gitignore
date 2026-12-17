@@ -1,0 +1,35 @@
+﻿# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+.Python
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# IDE/editor
+.vscode/
+.idea/
+*.swp
+
+# Local runtime data / secrets (do not commit)
+.env
+.env.*
+!.env.example
+data/attendance.db
+data/attendance.db-shm
+data/attendance.db-wal
+data/secret.key
+data/enrollments/
+data/snapshots/
+data/exports/
+logs/
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
